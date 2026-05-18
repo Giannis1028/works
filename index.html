@@ -1,0 +1,1004 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="index, follow" />
+  <meta name="description" content="OpenCLaw 边缘智能抓取原型项目：基于树莓派的 AI 视觉定位、路径规划与力控抓取系统，抓取成功率 92%，单次抓取周期 2 秒内。" />
+  <title>OpenCLaw 边缘抓取原型项目</title>
+  <style>
+    :root {
+      --ink: #172033;
+      --muted: #5f6b7c;
+      --line: #dfe5ec;
+      --panel: #ffffff;
+      --soft: #f6f8fb;
+      --blue: #1d6fd8;
+      --green: #159b72;
+      --orange: #d77316;
+      --red: #c94848;
+      --shadow: 0 18px 42px rgba(23, 32, 51, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      color: var(--ink);
+      font-family: "Microsoft YaHei", "PingFang SC", Arial, sans-serif;
+      background: #f7f9fc;
+      line-height: 1.65;
+    }
+
+    .hero {
+      position: relative;
+      min-height: 86vh;
+      overflow: hidden;
+      color: #f8fbff;
+      background: #111928;
+      isolation: isolate;
+    }
+
+    #heroCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: -2;
+    }
+
+    .hero::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      background:
+        linear-gradient(90deg, rgba(12, 18, 30, 0.94), rgba(12, 18, 30, 0.72) 46%, rgba(12, 18, 30, 0.25)),
+        linear-gradient(180deg, rgba(12, 18, 30, 0.1), rgba(12, 18, 30, 0.55));
+    }
+
+    .nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      max-width: 1160px;
+      margin: 0 auto;
+      padding: 24px 28px;
+      font-size: 14px;
+      color: rgba(248, 251, 255, 0.78);
+    }
+
+    .brand {
+      font-weight: 800;
+      letter-spacing: 0;
+      color: #ffffff;
+    }
+
+    .nav span:last-child {
+      padding: 6px 12px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 999px;
+    }
+
+    .hero-inner {
+      max-width: 1160px;
+      margin: 0 auto;
+      padding: 76px 28px 56px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.1fr) 420px;
+      gap: 54px;
+      align-items: center;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      gap: 10px;
+      align-items: center;
+      color: #bfe6ff;
+      font-size: 14px;
+      font-weight: 700;
+      margin-bottom: 18px;
+    }
+
+    .eyebrow::before {
+      content: "";
+      width: 28px;
+      height: 2px;
+      background: #5cc8ff;
+    }
+
+    h1 {
+      margin: 0;
+      max-width: 780px;
+      font-size: clamp(42px, 7vw, 78px);
+      line-height: 1.03;
+      letter-spacing: 0;
+    }
+
+    .lead {
+      max-width: 720px;
+      margin: 28px 0 0;
+      color: rgba(248, 251, 255, 0.78);
+      font-size: 19px;
+    }
+
+    .meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 34px;
+    }
+
+    .meta-row span {
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(255, 255, 255, 0.08);
+      padding: 8px 13px;
+      border-radius: 999px;
+      color: #f8fbff;
+      font-size: 14px;
+    }
+
+    .metric-board {
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(14px);
+      border-radius: 8px;
+      padding: 24px;
+    }
+
+    .metric-board h2 {
+      margin: 0 0 20px;
+      font-size: 18px;
+      color: #ffffff;
+    }
+
+    .hero-metrics {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    .hero-metric {
+      min-height: 118px;
+      padding: 16px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+    }
+
+    .hero-metric strong {
+      display: block;
+      font-size: 34px;
+      line-height: 1.1;
+      color: #ffffff;
+    }
+
+    .hero-metric span {
+      display: block;
+      margin-top: 8px;
+      color: rgba(248, 251, 255, 0.74);
+      font-size: 13px;
+    }
+
+    main {
+      background: #f7f9fc;
+    }
+
+    section {
+      padding: 72px 28px;
+    }
+
+    .section-inner {
+      max-width: 1160px;
+      margin: 0 auto;
+    }
+
+    .section-head {
+      display: grid;
+      grid-template-columns: 0.74fr 1fr;
+      gap: 44px;
+      align-items: end;
+      margin-bottom: 34px;
+    }
+
+    .kicker {
+      color: var(--blue);
+      font-weight: 800;
+      font-size: 13px;
+      text-transform: uppercase;
+    }
+
+    h2 {
+      margin: 7px 0 0;
+      font-size: clamp(28px, 4vw, 42px);
+      line-height: 1.12;
+      letter-spacing: 0;
+    }
+
+    .section-head p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 16px;
+    }
+
+    .flow {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      position: relative;
+    }
+
+    .flow-card,
+    .work-card,
+    .test-card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: 0 10px 28px rgba(23, 32, 51, 0.06);
+    }
+
+    .flow-card {
+      padding: 24px;
+      min-height: 260px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .flow-card::before {
+      content: attr(data-step);
+      display: inline-grid;
+      place-items: center;
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      color: #ffffff;
+      font-weight: 800;
+      background: var(--blue);
+      margin-bottom: 22px;
+    }
+
+    .flow-card:nth-child(2)::before {
+      background: var(--orange);
+    }
+
+    .flow-card:nth-child(3)::before {
+      background: var(--green);
+    }
+
+    .flow-card h3 {
+      margin: 0 0 12px;
+      font-size: 21px;
+    }
+
+    .flow-card p,
+    .work-card p,
+    .test-card p {
+      margin: 0;
+      color: var(--muted);
+    }
+
+    .tag-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 22px;
+    }
+
+    .tag-list span {
+      padding: 5px 9px;
+      border-radius: 999px;
+      background: var(--soft);
+      color: #405066;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .split {
+      display: grid;
+      grid-template-columns: 0.92fr 1.08fr;
+      gap: 28px;
+      align-items: stretch;
+    }
+
+    .system-visual {
+      min-height: 440px;
+      background: #101827;
+      color: #ffffff;
+      border-radius: 8px;
+      position: relative;
+      overflow: hidden;
+      box-shadow: var(--shadow);
+      border: 1px solid rgba(16, 24, 39, 0.15);
+    }
+
+    .belt {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 74px;
+      height: 104px;
+      background:
+        repeating-linear-gradient(90deg, rgba(255,255,255,0.12) 0 42px, rgba(255,255,255,0.06) 42px 84px),
+        linear-gradient(180deg, #2f3a49, #1b2533);
+      border-top: 1px solid rgba(255,255,255,0.18);
+      border-bottom: 1px solid rgba(255,255,255,0.14);
+    }
+
+    .object {
+      position: absolute;
+      bottom: 116px;
+      width: 54px;
+      height: 54px;
+      border-radius: 8px;
+      background: #f1a02d;
+      box-shadow: 0 18px 22px rgba(0, 0, 0, 0.26);
+      animation: moveObject 6s linear infinite;
+    }
+
+    .object.two {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: #4ba3ff;
+      animation-delay: -2s;
+    }
+
+    .object.three {
+      width: 64px;
+      height: 38px;
+      background: #37c594;
+      animation-delay: -4.2s;
+    }
+
+    .arm {
+      position: absolute;
+      right: 70px;
+      top: 56px;
+      width: 230px;
+      height: 250px;
+    }
+
+    .arm::before {
+      content: "";
+      position: absolute;
+      right: 88px;
+      top: 12px;
+      width: 34px;
+      height: 150px;
+      border-radius: 18px;
+      background: linear-gradient(180deg, #dfe8f5, #8898aa);
+      transform: rotate(22deg);
+      transform-origin: top center;
+      box-shadow: 0 12px 26px rgba(0, 0, 0, 0.22);
+    }
+
+    .arm::after {
+      content: "";
+      position: absolute;
+      right: 74px;
+      top: 124px;
+      width: 38px;
+      height: 108px;
+      border-radius: 18px;
+      background: linear-gradient(180deg, #c9d5e4, #6f7d8e);
+      transform: rotate(-18deg);
+      transform-origin: top center;
+    }
+
+    .joint {
+      position: absolute;
+      right: 78px;
+      top: 112px;
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 10px solid #5f748b;
+      z-index: 2;
+    }
+
+    .claw {
+      position: absolute;
+      right: 86px;
+      top: 226px;
+      width: 44px;
+      height: 36px;
+      border-top: 10px solid #dfe8f5;
+      animation: clawPulse 2s ease-in-out infinite;
+    }
+
+    .claw::before,
+    .claw::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      width: 10px;
+      height: 40px;
+      background: #dfe8f5;
+      border-radius: 8px;
+    }
+
+    .claw::before {
+      left: 4px;
+      transform: rotate(18deg);
+    }
+
+    .claw::after {
+      right: 4px;
+      transform: rotate(-18deg);
+    }
+
+    .vision-box {
+      position: absolute;
+      left: 36px;
+      top: 36px;
+      width: 180px;
+      border: 1px solid rgba(92, 200, 255, 0.8);
+      background: rgba(29, 111, 216, 0.18);
+      border-radius: 8px;
+      padding: 14px;
+    }
+
+    .vision-box span {
+      display: block;
+      font-size: 12px;
+      color: #bfe6ff;
+    }
+
+    .vision-box strong {
+      display: block;
+      margin-top: 4px;
+      font-size: 22px;
+    }
+
+    .control-line {
+      position: absolute;
+      left: 220px;
+      right: 156px;
+      top: 104px;
+      height: 2px;
+      background: linear-gradient(90deg, #5cc8ff, #f1a02d, #37c594);
+    }
+
+    .control-line::after {
+      content: "";
+      position: absolute;
+      right: -2px;
+      top: -5px;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #37c594;
+      box-shadow: 0 0 18px #37c594;
+    }
+
+    .work-grid {
+      display: grid;
+      gap: 16px;
+    }
+
+    .work-card {
+      padding: 22px 24px;
+      display: grid;
+      grid-template-columns: 94px 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    .work-card strong {
+      color: var(--blue);
+      font-size: 14px;
+    }
+
+    .work-card h3 {
+      margin: 0 0 6px;
+      font-size: 20px;
+    }
+
+    .tests {
+      background: #ffffff;
+      border-top: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .test-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .test-card {
+      min-height: 210px;
+      padding: 22px;
+    }
+
+    .test-card .label {
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .test-card h3 {
+      margin: 8px 0 10px;
+      font-size: 20px;
+    }
+
+    .bar {
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: #e8edf3;
+      margin-top: 18px;
+      overflow: hidden;
+    }
+
+    .bar span {
+      display: block;
+      height: 100%;
+      border-radius: inherit;
+      background: var(--green);
+    }
+
+    .timeline {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+      counter-reset: stage;
+    }
+
+    .stage {
+      position: relative;
+      padding: 24px 24px 24px 72px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+    }
+
+    .stage::before {
+      counter-increment: stage;
+      content: counter(stage);
+      position: absolute;
+      left: 22px;
+      top: 24px;
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      display: grid;
+      place-items: center;
+      color: #ffffff;
+      background: var(--ink);
+      font-weight: 800;
+    }
+
+    .stage h3 {
+      margin: 0 0 8px;
+      font-size: 20px;
+    }
+
+    .stage p {
+      margin: 0;
+      color: var(--muted);
+    }
+
+    .summary {
+      padding: 64px 28px;
+      color: #ffffff;
+      background: #172033;
+    }
+
+    .summary .section-inner {
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 44px;
+      align-items: center;
+    }
+
+    .summary h2 {
+      color: #ffffff;
+    }
+
+    .summary p {
+      color: rgba(255, 255, 255, 0.76);
+      margin: 18px 0 0;
+      font-size: 17px;
+    }
+
+    .summary-list {
+      display: grid;
+      gap: 12px;
+    }
+
+    .summary-list div {
+      padding: 14px 16px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    @keyframes moveObject {
+      from {
+        left: -80px;
+      }
+      to {
+        left: calc(100% + 80px);
+      }
+    }
+
+    @keyframes clawPulse {
+      0%, 100% {
+        transform: translateY(0);
+      }
+      50% {
+        transform: translateY(12px);
+      }
+    }
+
+    @media (max-width: 900px) {
+      .hero-inner,
+      .section-head,
+      .split,
+      .summary .section-inner {
+        grid-template-columns: 1fr;
+      }
+
+      .hero-inner {
+        padding-top: 42px;
+      }
+
+      .metric-board {
+        max-width: 520px;
+      }
+
+      .flow,
+      .test-grid,
+      .timeline {
+        grid-template-columns: 1fr;
+      }
+
+      .system-visual {
+        min-height: 390px;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .nav {
+        align-items: flex-start;
+        gap: 12px;
+        flex-direction: column;
+      }
+
+      section {
+        padding: 52px 18px;
+      }
+
+      .hero-inner {
+        padding-left: 18px;
+        padding-right: 18px;
+      }
+
+      .hero-metrics {
+        grid-template-columns: 1fr;
+      }
+
+      .work-card {
+        grid-template-columns: 1fr;
+      }
+
+      .arm {
+        right: 8px;
+        transform: scale(0.76);
+        transform-origin: top right;
+      }
+
+      .vision-box {
+        width: 150px;
+        left: 18px;
+      }
+
+      .control-line {
+        left: 168px;
+        right: 86px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="hero">
+    <canvas id="heroCanvas" aria-hidden="true"></canvas>
+    <nav class="nav">
+      <span class="brand">OpenCLaw</span>
+      <span>边缘 AI 抓取原型项目</span>
+    </nav>
+    <div class="hero-inner">
+      <div>
+        <div class="eyebrow">Raspberry Pi · AI Vision · Grasping Control</div>
+        <h1>面向轻量级分拣的边缘智能抓取系统</h1>
+        <p class="lead">
+          主导基于树莓派的 OpenCLaw 原型落地，在算力受限环境下拆解 AI 视觉定位、路径规划与力控抓取链路，完成 MVP 定义、跨团队迭代和仓储场景 POC 演示支撑。
+        </p>
+        <div class="meta-row">
+          <span>负责人</span>
+          <span>2026.03 - 2026.04</span>
+          <span>模型量化与推理适配</span>
+          <span>嵌入式闭环控制</span>
+        </div>
+      </div>
+      <aside class="metric-board" aria-label="项目关键结果">
+        <h2>核心交付结果</h2>
+        <div class="hero-metrics">
+          <div class="hero-metric">
+            <strong>92%</strong>
+            <span>原型机抓取成功率</span>
+          </div>
+          <div class="hero-metric">
+            <strong>&lt;2s</strong>
+            <span>单次抓取周期</span>
+          </div>
+          <div class="hero-metric">
+            <strong>MVP</strong>
+            <span>受限算力下完成需求裁剪</span>
+          </div>
+          <div class="hero-metric">
+            <strong>POC</strong>
+            <span>支撑仓储客户概念验证</span>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </header>
+
+  <main>
+    <section>
+      <div class="section-inner">
+        <div class="section-head">
+          <div>
+            <div class="kicker">AI Project Logic</div>
+            <h2>从视觉感知到闭环抓取</h2>
+          </div>
+          <p>
+            项目把智能抓取拆成可落地的三段式链路：先识别目标位置，再生成可执行路径，最后通过控制指令驱动机械结构完成稳定抓取。
+          </p>
+        </div>
+        <div class="flow">
+          <article class="flow-card" data-step="1">
+            <h3>AI 视觉定位</h3>
+            <p>在树莓派端完成模型量化与推理适配，面向轻量级物品分拣场景输出目标位置与候选抓取点。</p>
+            <div class="tag-list">
+              <span>Model Quantization</span>
+              <span>Edge Inference</span>
+              <span>Object Localization</span>
+            </div>
+          </article>
+          <article class="flow-card" data-step="2">
+            <h3>路径规划</h3>
+            <p>围绕抓取成功率和执行周期裁剪需求，定义 MVP 能力边界，减少复杂场景对原型验证的干扰。</p>
+            <div class="tag-list">
+              <span>MVP Scope</span>
+              <span>Path Planning</span>
+              <span>Cycle Optimization</span>
+            </div>
+          </article>
+          <article class="flow-card" data-step="3">
+            <h3>力控抓取</h3>
+            <p>协同嵌入式团队完成抓取控制指令闭环，将算法输出转化为机械臂可执行动作并持续调参。</p>
+            <div class="tag-list">
+              <span>Force Control</span>
+              <span>Command Loop</span>
+              <span>Embedded Control</span>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="section-inner split">
+        <div class="system-visual" aria-label="OpenCLaw 抓取系统动态示意">
+          <div class="vision-box">
+            <span>VISION RESULT</span>
+            <strong>target: 0.92</strong>
+          </div>
+          <div class="control-line"></div>
+          <div class="arm">
+            <div class="joint"></div>
+            <div class="claw"></div>
+          </div>
+          <div class="belt"></div>
+          <div class="object"></div>
+          <div class="object two"></div>
+          <div class="object three"></div>
+        </div>
+        <div class="work-grid">
+          <article class="work-card">
+            <strong>协同推进</strong>
+            <div>
+              <h3>算法与嵌入式并行迭代</h3>
+              <p>协调算法团队完成 OpenCLaw 在树莓派上的模型量化与推理适配，跟进嵌入式开发实现抓取控制指令闭环。</p>
+            </div>
+          </article>
+          <article class="work-card">
+            <strong>项目管理</strong>
+            <div>
+              <h3>每日站会同步阻塞项</h3>
+              <p>通过每日同步快速收敛问题，围绕算力瓶颈、抓取稳定性和交付节奏动态调整方案。</p>
+            </div>
+          </article>
+          <article class="work-card">
+            <strong>交付支持</strong>
+            <div>
+              <h3>输出 PRD 与演示流程</h3>
+              <p>推动原型机落成，编写 POC 演示脚本，直接支撑面向仓储客户的概念验证演示。</p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="tests">
+      <div class="section-inner">
+        <div class="section-head">
+          <div>
+            <div class="kicker">Validation</div>
+            <h2>围绕失败样本做效果优化</h2>
+          </div>
+          <p>
+            测试设计覆盖多品类、反光和堆叠场景，将实测失败样本反馈给算法参数调优，持续提升原型机稳定性。
+          </p>
+        </div>
+        <div class="test-grid">
+          <article class="test-card">
+            <div class="label">测试场景</div>
+            <h3>多品类物品</h3>
+            <p>覆盖不同尺寸、材质和形状的轻量级物品，验证抓取点泛化能力。</p>
+            <div class="bar"><span style="width: 86%"></span></div>
+          </article>
+          <article class="test-card">
+            <div class="label">失败分析</div>
+            <h3>反光目标</h3>
+            <p>分析高反射材质对视觉定位的影响，推动算法阈值与参数调优。</p>
+            <div class="bar"><span style="width: 72%; background: var(--orange)"></span></div>
+          </article>
+          <article class="test-card">
+            <div class="label">复杂工况</div>
+            <h3>堆叠场景</h3>
+            <p>针对遮挡与物体贴近造成的误检问题，优化候选抓取策略。</p>
+            <div class="bar"><span style="width: 68%; background: var(--red)"></span></div>
+          </article>
+          <article class="test-card">
+            <div class="label">最终结果</div>
+            <h3>92% 成功率</h3>
+            <p>经多轮实测和参数迭代后，原型机抓取成功率提升至 92%。</p>
+            <div class="bar"><span style="width: 92%"></span></div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="section-inner">
+        <div class="section-head">
+          <div>
+            <div class="kicker">Delivery Path</div>
+            <h2>从需求裁剪到客户演示</h2>
+          </div>
+          <p>
+            项目目标不是追求完整机器人系统，而是在一个月内证明边缘 AI 抓取链路可以被稳定跑通，并能支撑真实业务沟通。
+          </p>
+        </div>
+        <div class="timeline">
+          <article class="stage">
+            <h3>定义 MVP</h3>
+            <p>在树莓派算力严重受限条件下明确原型能力边界，聚焦轻量级分拣高频动作。</p>
+          </article>
+          <article class="stage">
+            <h3>原型迭代</h3>
+            <p>推动算法、嵌入式和测试环节形成闭环，围绕 2 秒抓取周期持续压缩端到端延迟。</p>
+          </article>
+          <article class="stage">
+            <h3>POC 演示</h3>
+            <p>沉淀演示流程和讲解脚本，支撑仓储客户现场概念验证并获得初步合作意向反馈。</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="summary">
+      <div class="section-inner">
+        <div>
+          <div class="kicker">Resume Highlight</div>
+          <h2>项目价值总结</h2>
+          <p>
+            该项目体现了对 AI 工程落地的完整理解：既能拆解视觉算法、路径规划和控制闭环，也能在资源受限环境下推动跨团队协作、测试验证和客户侧 POC 交付。
+          </p>
+        </div>
+        <div class="summary-list">
+          <div>边缘端 AI 推理适配与模型量化协同</div>
+          <div>智能抓取系统从 PRD 到原型落地</div>
+          <div>多场景测试用例设计与失败样本分析</div>
+          <div>面向仓储客户的 POC 演示交付支持</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const canvas = document.getElementById("heroCanvas");
+    const ctx = canvas.getContext("2d");
+    let width = 0;
+    let height = 0;
+    let nodes = [];
+
+    function resize() {
+      const ratio = window.devicePixelRatio || 1;
+      width = canvas.offsetWidth;
+      height = canvas.offsetHeight;
+      canvas.width = width * ratio;
+      canvas.height = height * ratio;
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      nodes = Array.from({ length: Math.max(36, Math.floor(width / 22)) }, () => ({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        vx: (Math.random() - 0.5) * 0.35,
+        vy: (Math.random() - 0.5) * 0.35,
+        r: 1.4 + Math.random() * 2.2
+      }));
+    }
+
+    function drawGrid() {
+      ctx.clearRect(0, 0, width, height);
+      ctx.strokeStyle = "rgba(255,255,255,0.045)";
+      ctx.lineWidth = 1;
+      for (let x = 0; x < width; x += 56) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, height);
+        ctx.stroke();
+      }
+      for (let y = 0; y < height; y += 56) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(width, y);
+        ctx.stroke();
+      }
+    }
+
+    function animate() {
+      drawGrid();
+      for (let i = 0; i < nodes.length; i += 1) {
+        const a = nodes[i];
+        a.x += a.vx;
+        a.y += a.vy;
+        if (a.x < 0 || a.x > width) a.vx *= -1;
+        if (a.y < 0 || a.y > height) a.vy *= -1;
+
+        for (let j = i + 1; j < nodes.length; j += 1) {
+          const b = nodes[j];
+          const dx = a.x - b.x;
+          const dy = a.y - b.y;
+          const dist = Math.sqrt(dx * dx + dy * dy);
+          if (dist < 130) {
+            ctx.strokeStyle = `rgba(92, 200, 255, ${0.18 * (1 - dist / 130)})`;
+            ctx.beginPath();
+            ctx.moveTo(a.x, a.y);
+            ctx.lineTo(b.x, b.y);
+            ctx.stroke();
+          }
+        }
+
+        ctx.fillStyle = "rgba(92, 200, 255, 0.62)";
+        ctx.beginPath();
+        ctx.arc(a.x, a.y, a.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      requestAnimationFrame(animate);
+    }
+
+    window.addEventListener("resize", resize);
+    resize();
+    animate();
+  </script>
+</body>
+</html>
